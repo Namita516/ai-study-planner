@@ -151,7 +151,10 @@ function renderHistory() {
           <p class="history-meta">${date} · ${time}</p>
           <h3>${entry.name}</h3>
         </div>
-        <button type="button" class="btn btn-danger btn-small history-delete-btn" data-id="${entry.id}">Delete</button>
+        <div class="history-card-actions">
+          <button type="button" class="btn btn-secondary btn-small history-restore-btn" data-id="${entry.id}">Restore Plan</button>
+          <button type="button" class="btn btn-danger btn-small history-delete-btn" data-id="${entry.id}">Delete</button>
+        </div>
       </div>
       <div class="history-details">
         <p><strong>Goal:</strong> ${entry.goal}</p>
@@ -199,6 +202,32 @@ function clearHistory() {
 
   saveHistory([]);
   renderHistory();
+}
+
+function planFromHistoryEntry(entry) {
+  return {
+    name: entry.name,
+    heading: `Study Plan for ${entry.name}`,
+    goal: entry.goal,
+    hours: entry.hours,
+    sessions: entry.sessions
+  };
+}
+
+function restorePlan(id) {
+  const entry = loadHistory().find((item) => item.id === id);
+  if (!entry) {
+    return;
+  }
+
+  const plan = planFromHistoryEntry(entry);
+  document.getElementById('name').value = entry.name;
+  document.getElementById('hours').value = entry.hours;
+  document.getElementById('goal').value = entry.goal;
+  renderSchedule(plan);
+  currentPlanText = buildPlanText(plan);
+  downloadBtn.disabled = false;
+  scheduleContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // Render the schedule cards in the UI.
@@ -283,10 +312,15 @@ downloadBtn.addEventListener('click', () => {
 
 historyContainer.addEventListener('click', (event) => {
   const deleteBtn = event.target.closest('.history-delete-btn');
-  if (!deleteBtn) {
+  if (deleteBtn) {
+    deleteHistoryEntry(deleteBtn.dataset.id);
     return;
   }
-  deleteHistoryEntry(deleteBtn.dataset.id);
+
+  const restoreBtn = event.target.closest('.history-restore-btn');
+  if (restoreBtn) {
+    restorePlan(restoreBtn.dataset.id);
+  }
 });
 
 clearHistoryBtn.addEventListener('click', clearHistory);
